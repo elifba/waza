@@ -13,8 +13,9 @@ Each skill works on its own.
 Mint requires an explicit request and your approval of the plan before it rewrites history or deletes releases.
 The [git-mint](skills/mint/scripts/git-mint) script uses Git and Bash. A full reset requires Bash with `mapfile`.
 
-Quad uses four-letter codes for project records. For example, `XRAY` tracks review findings,
-`PLAN` orders implementation steps, and `HOFF` helps another agent resume work.
+Quad uses four-letter codes for project records. For example, `XRAY` tracks review findings. Its performance variant
+`PERF` records benchmark results and performance findings. `PLAN` orders implementation steps, and `HOFF` helps another
+agent resume work.
 
 ## Work with a peer
 

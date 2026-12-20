@@ -42,3 +42,16 @@ fixing step alone cannot close it. Record a clean round explicitly, including it
 Close only after the requested review is complete and every finding is verified, dismissed, or transferred after
 deferral. Any open, fixed, or reopened finding blocks closure. If a review permits only XRAY edits, report any pending
 transfer without editing another record.
+
+## Performance reviews
+
+Use the same rounds, finding IDs, states, and verification rules for PERF. A measurement can stand on its own.
+Open a finding when the evidence shows a problem, such as a missed budget or a reproducible regression.
+
+Record the workload, revisions, host, runtime options, concurrency, and cache state. Identify what the timer includes
+and excludes. Give units, sample counts, the statistic for each result, and enough detail to repeat the measurement.
+For a comparison, check that the inputs and outputs cover the same work. Explain any differences that affect the result.
+
+If the user requests only final results, report the measured versions and omit earlier optimization trials. Preserve
+existing review history when updating a record. For a claimed fix, repeat the relevant workload and check the output
+before marking the finding verified.

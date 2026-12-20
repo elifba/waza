@@ -1,10 +1,10 @@
 ---
 name: quad
 description: >-
-  Discover and maintain project working documents across agents and sessions. Use for repository reviews, audits,
-  re-reviews, fixes to recorded findings, implementation plans, TODOs, handoffs, specifications, dictionaries, and
-  project notes (XRAY, PLAN, TODO, HOFF, SPEC, DICT, MEMO). Use when resuming or closing recorded work. A question about
-  an approach, a code fragment, or current progress alone needs no file.
+  Discover and maintain project working documents across agents and sessions. Use for repository reviews, performance
+  reviews, benchmark records, audits, re-reviews, fixes to recorded findings, implementation plans, TODOs, handoffs,
+  specifications, dictionaries, and project notes (XRAY, PERF, PLAN, TODO, HOFF, SPEC, DICT, MEMO). Use when resuming
+  or closing recorded work. A question about an approach, a code fragment, or current progress alone needs no file.
 ---
 
 # Quad
@@ -25,7 +25,8 @@ Choose the record by the user's intent. Keep each fact in one place and refer to
 
 ### When to write
 
-For a review, record only the applicable XRAY if allowed. A diagnosis alone creates no record.
+For a review, record only the applicable XRAY or its performance variant PERF if allowed. A diagnosis alone creates
+no record. A request to time an operation alone does not start a review.
 An explicit file request or an item the user assigns to TODO authorizes that record. When authorized, record a settled
 project term in DICT. For other requests, maintain an applicable record or create one if the project uses the
 convention. Otherwise answer in chat. Suggest a record if the work needs to survive a session.
@@ -34,8 +35,8 @@ Treat these signs as evidence that the project uses the whole family, even for a
 
 - The project explicitly adopts Quad, or an archive name follows the convention below. An archived PLAN alone suffices
   to start a new XRAY for a review. Leave the archive intact.
-- An XRAY or HOFF serves its expected purpose, even without frontmatter. Ignore rules that name several kinds including
-  XRAY or HOFF also show deliberate use.
+- An XRAY, PERF, or HOFF serves its expected purpose, even without frontmatter. Ignore rules that name several kinds
+  including XRAY, PERF, or HOFF also show deliberate use.
 - A record has the expected metadata and structure, or several records form a consistent set, such as a project
   dictionary, implementation plan, and specification. A lone `.local/doc/dict.md` with canonical terms and definitions
   also suffices, even without frontmatter.
@@ -77,14 +78,17 @@ updated: 2026-12-17
 
 - **XRAY** tracks findings through review, fixes, and re-review. Read [the review rules](references/xray.md) before
   recording a round or changing a finding. Keep fixes with their findings until a deliberate transfer.
+- **PERF** is a specialized XRAY for performance reviews and benchmark results. Use `PERF.md` or `.local/doc/perf.md`
+  under the same placement rules. Read [the performance review rules](references/xray.md#performance-reviews).
+  Keep general review findings in XRAY and link related evidence across the two records.
 - **PLAN** gives a goal and the order of implementation. Use numbered checkboxes or numbered steps with checklists.
   State how to tell when each step is done. Record dependencies and blockers where they affect the next step. Keep
   completed steps visible. A plan describes intent and cannot prove implementation.
 - **TODO** holds independent actions as Markdown checkboxes. Group them under headings when helpful. Order carries no
   dependency. If execution order matters, transfer the sequence to PLAN and avoid a second checklist.
 - **HOFF** helps the next agent resume. Under `Context`, summarize current work, uncommitted changes, and pending
-  checks. Under `Next`, give the first concrete action. Use `Watch` for nonobvious hazards when needed. Refer to PLAN or
-  XRAY by step or finding. Carry unresolved details into a replacement handoff.
+  checks. Under `Next`, give the first concrete action. Use `Watch` for nonobvious hazards when needed. Cite PLAN steps
+  and XRAY or PERF findings by ID. Carry unresolved details into a replacement handoff.
 
 ### Permanent records
 
@@ -108,6 +112,7 @@ changes state. Group unresolved discrepancies for the user.
 Start volatile records as `active`. Mark them `completed` automatically when the evidence meets their condition.
 
 - XRAY meets the [review closure rules](references/xray.md).
+- PERF follows the same closure rules. Keep a requested baseline active while it serves as the current reference.
 - PLAN meets all step criteria and its goal.
 - TODO has no open items.
 - HOFF has a successor who took over the work and retained all necessary context. Reading it alone is insufficient.
