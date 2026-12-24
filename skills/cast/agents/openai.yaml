@@ -1,0 +1,4 @@
+interface:
+  display_name: "Cast"
+  short_description: "Send a one-way message to another agent in Rex"
+  default_prompt: "Use $cast to send a one-way note or Quad record pointer to another agent in this Rex session."
