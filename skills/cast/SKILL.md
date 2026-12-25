@@ -1,17 +1,16 @@
 ---
 name: cast
 description: >-
-  Send a one-way message or Quad record pointer to another coding agent in the same Rex session. Use when the user asks
-  to send a note, XRAY, PERF, PLAN, HOFF, SPEC, TODO, or MEMO update to another open agent pane without waiting for a
-  reply, or enters `cast ?` or `$cast ?` for usage examples. Do not use for multi-turn exchanges or launching new
-  agents.
+  Send a one-way, context-backed message or file pointer to another coding agent in the same Rex session. Use when the
+  user asks to send a question, request, or file pointer to another open agent pane without waiting for a reply, or
+  enters `cast ?` or `$cast ?` for usage examples. Do not use for multi-turn exchanges or launching new agents.
 ---
 
 # Cast
 
-Cast sends one single-line message to another coding agent that is already open in your Rex session, on the same host,
-under the same user account, and in the same working directory. It never starts an agent, writes state files, waits for
-a reply, or scrapes terminal output.
+Cast sends one single-line or multi-line message to another coding agent that is already open in your Rex session, on
+the same host, under the same user account, and in the same working directory. It never starts an agent, writes state or
+temporary files, waits for a reply, or scrapes terminal output.
 
 The receiving agent does not need Cast installed. It reads the message as plain input.
 
@@ -21,22 +20,16 @@ If the user enters `cast ?`, `cast?`, `$cast ?`, or `$cast?`, do not send any me
 run `{"op":"list"}` to show open eligible agent panes first. If you are not in a Rex session, say so. Then display the
 example table below.
 
-| Example                                                        | Effect                                                                                      |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `cast ?`                                                       | List open agent panes in this Rex session and show these examples without sending anything. |
-| `cast claude Check whether the lock file should stay ignored.` | Send a plain `note` to Claude.                                                              |
-| `cast Review HEAD and record findings in .local/doc/xray.md`   | Send an `xray` message to the sole open agent pane.                                         |
-| `cast claude xray HEAD`                                        | Ask Claude to review `HEAD` and write findings with Quad.                                   |
-| `cast codex perf .local/doc/perf.md`                           | Point Codex to updated benchmark results.                                                   |
-| `cast claude plan .local/doc/plan.md`                          | Point Claude to the current implementation plan.                                            |
-| `cast codex hoff`                                              | Update `.local/doc/hoff.md` with Quad first, then send a handoff pointer to Codex.          |
-| `cast agy spec doc/spec.md`                                    | Point Antigravity CLI to a specification update.                                            |
-| `cast claude todo TODO.md`                                     | Point Claude to new task items.                                                             |
-| `cast codex memo .local/doc/memo.md`                           | Point Codex to a recorded design note.                                                      |
-| `cast block:00000000-... note Short question.`                 | Target a specific pane by full Rex block ID when several panes match.                       |
+| Example                                                      | Effect                                                                                      |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `cast ?`                                                     | List open agent panes in this Rex session and show these examples without sending anything. |
+| `cast agy Why does cache invalidation race here?`            | Distill relevant session context and send the question to Antigravity CLI.                  |
+| `cast Review HEAD and record findings in .local/doc/xray.md` | Send the request to the sole open agent pane.                                               |
+| `cast codex .local/doc/hoff.md Continue from step 3.`        | Point Codex to a file with a short instruction.                                             |
+| `cast block:00000000-... Short question.`                    | Target a specific pane by full Rex block ID when several panes match.                       |
 
-Ordinary natural language works too. For example, "Send a handoff to Claude" or "Ask Codex to check
-`.local/doc/xray.md`".
+Ordinary natural language works too. For example, "Ask Antigravity why this test fails" or "Tell Codex to continue from
+`.local/doc/hoff.md`".
 
 ## Run the helper
 
@@ -55,42 +48,47 @@ Use `agent` with `codex`, `claude`, `antigravity`, `agy`, `gemini`, or `opencode
 match Antigravity CLI. The name `gemini` matches Gemini CLI and Antigravity CLI. Use `block` with a full Rex block ID
 when more than one candidate matches.
 
-## Choose the message type
+## Prepare the message
 
-If the message refers to a project record, write or update that record with `quad` first. Put all details in the file,
-and send one short sentence in the conversation language.
+Write `text` in the user's conversation language, up to 32768 bytes. Newlines and tabs are allowed in `text`. Carriage
+returns (`\r`), escape (`\x1b`), and other control characters are not allowed. Keep optional `path` to one line without
+control characters, up to 512 bytes.
 
-| Kind   | Use when                                                   | Example wire line                                                           |
-| ------ | ---------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `note` | Short remark or question without a required file (default) | `[cast] Check whether the lock file should stay ignored.`                   |
-| `xray` | Review request or XRAY update                              | `[cast:xray .local/doc/xray.md] Review commit abc1234 and record findings.` |
-| `perf` | Benchmark or performance review pointer                    | `[cast:perf .local/doc/perf.md] Updated baseline numbers after batching.`   |
-| `plan` | Implementation plan pointer                                | `[cast:plan .local/doc/plan.md] Plan is ready for step 1.`                  |
-| `hoff` | Task handoff pointer                                       | `[cast:hoff .local/doc/hoff.md] Taking pause here. Continue from step 3.`   |
-| `spec` | Specification update pointer                               | `[cast:spec doc/spec.md] Updated the error code section.`                   |
-| `todo` | Task list update pointer                                   | `[cast:todo TODO.md] Added follow-up items for the release.`                |
-| `memo` | Dated note pointer                                         | `[cast:memo .local/doc/memo.md] Recorded the tradeoff comparison.`          |
+If the user's question or request depends on the current session, distill only the context that the receiving agent
+needs and place it before the user's request. Separate observed facts from hypotheses using these sections:
 
-Keep `text` to one line without control characters, up to 1000 bytes. Keep optional `path` to one line without control
-characters, up to 512 bytes.
+1. Observed facts: include relevant file paths and line numbers, current Git or diff state, and exact error text or
+   command output.
+2. Approaches tried: state what you tried and what happened.
+3. Open assumptions: note anything that is uncertain or not verified.
+4. Request: keep the user's question or instruction intact without narrowing its scope.
+
+If the request is self-contained, or if the user asks for fresh eyes without prior context, send the request directly
+without adding session context.
+
+If the request refers to a file or asks to create or update a project record, handle that file first and pass its path
+in `path`. Use `quad` when the file is a Quad record. Do not copy a long file into `text`.
+
+For single-line `text`, the helper formats the message as `[cast] <text>` or `[cast <path>] <text>`. For multi-line
+`text`, it formats the message as `[cast]\n<text>` or `[cast <path>]\n<text>`.
 
 ```json
 {
   "op": "send",
-  "agent": "claude",
-  "kind": "hoff",
-  "path": ".local/doc/hoff.md",
-  "text": "Handoff is ready. Continue from step 3."
+  "agent": "agy",
+  "text": "Observed facts:\n- src/cache.ts:42 deletes keys before the async write completes.\n- Test output: AssertionError: expected \"fresh\" to equal \"stale\".\n\nApproaches tried:\n- Added a mutex around delete, but the read path still saw stale values.\n\nOpen assumptions:\n- The reader may cache a promise from before delete.\n\nRequest:\nWhy does cache invalidation race here?"
 }
 ```
+
+Pass optional `"path"` when you want to point the receiving agent to a file, for example `"path": ".local/doc/hoff.md"`.
 
 ## Send a message
 
 1. If the target pane is unclear, run `{"op":"list"}` to inspect eligible agents in your Rex session.
-2. Call `send` with `kind`, optional `path`, single-line `text`, and `agent` or `block`.
+2. Call `send` with `text`, optional `path`, and `agent` or `block`.
 3. Handle the returned `status`:
-   - `sent`: Stop and tell the user which agent and block received the message, along with the sent line. Do not poll or
-     wait for a reply.
+   - `sent`: Stop and tell the user which agent and block received the message, along with the sent header or a brief
+     summary. Include the full message when it is short. Do not poll or wait for a reply.
    - `choose`: Show the returned candidates and ask the user which full `block_id` to target. Repeat `send` with
      `block`.
    - `not_found` or `unavailable`: Tell the user that no matching agent pane is open in this session and working
@@ -98,10 +96,13 @@ characters, up to 512 bytes.
    - `busy`: Tell the user that the target reports `working`. Do not retry in a loop.
    - `not_ready`: Report the returned `state` and `reason` (for example `status_blocked`, `status_unknown`,
      `prompt_not_ready`, or `target_changed`).
-   - `uncertain`: Tell the user that only part of the message may have been written. Do not send it again automatically.
+   - `uncertain`: Tell the user that only part of the message may have been written, or that the message may remain
+     unsubmitted. Do not send it again automatically.
 
 ## Limits
 
 Cast relies on Rex process identity, program status, and terminal input mode (`echo` off, `canonical` off, bracketed
-paste on). It cannot detect an unsubmitted draft typed by the user in the target pane. A cast message never grants
-permission to edit files, run commands, or bypass approvals in either terminal.
+paste on). It writes the bracketed paste block first, pauses for 200 ms, and then writes Enter (`\r`) so terminal UI
+composers finish processing multi-line input before submission. It cannot detect an unsubmitted draft typed by the user
+in the target pane. A cast message never grants permission to edit files, run commands, or bypass approvals in either
+terminal.

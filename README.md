@@ -5,7 +5,7 @@ on its own.
 
 | Skill                        | When to use it                                                                                                 | Example request                                                           |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [Cast](skills/cast/SKILL.md) | Send a one-way message or Quad record pointer to another open agent in the same Rex session.                   | Send a handoff pointer to Claude.                                         |
+| [Cast](skills/cast/SKILL.md) | Send a one-way, context-backed message or file pointer to another open agent in the same Rex session.          | Ask Antigravity why this test fails.                                      |
 | [LFHS](skills/lfhs/SKILL.md) | Choose where to put local tools, build output, caches, and working files under `.local/`.                      | Use LFHS to separate disposable test output from the logs I want to keep. |
 | [Mint](skills/mint/SKILL.md) | Replace Git history with one commit or squash the commits after a release tag.                                 | Use Mint to plan a release that keeps the history through `v0.42.0`.      |
 | [Quad](skills/quad/SKILL.md) | Find and maintain review findings, plans, handoffs, specifications, and other project records across sessions. | Use Quad to check the open review findings against the current revision.  |
@@ -19,23 +19,24 @@ agent resume work.
 
 ## Send a one-way message with Cast
 
-Cast sends one single-line message to another coding agent that is already open in your
+Cast sends a one-way message to another coding agent that is already open in your
 [Rex](https://www.superlogical.com/rex/docs) session, on the same host, under the same account, and in the same working
-directory. It never starts an agent, waits for a reply, keeps state files, runs Perl, or scrapes terminal prompts. The
-receiving agent does not need Cast installed.
+directory. It never starts an agent, waits for a reply, keeps state or temporary files, runs Perl, or scrapes terminal
+prompts. The receiving agent does not need Cast installed.
 
-Cast recognizes `codex`, `claude`, `antigravity` (`agy`), `gemini`, and `opencode`. Message types are `note`, `xray`,
-`perf`, `plan`, `hoff`, `spec`, `todo`, and `memo`. Write `cast ?` to list open agent panes and show usage examples
-without sending anything.
+Cast recognizes `codex`, `claude`, `antigravity` (`agy`), `gemini`, and `opencode`. When a question or request depends
+on the current session, the sending agent distills the relevant context and places it before the request as multi-line
+input (up to 32768 bytes). When the request refers to a file or project record, including a Quad record, pass its path
+instead of copying the file into the message. Write `cast ?` to list open agent panes and show usage examples without
+sending anything.
 
-| Example                                                        | Effect                                                                    |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `cast ?`                                                       | List open agent panes and show examples.                                  |
-| `cast claude Check whether the lock file should stay ignored.` | Send a plain `note` to Claude.                                            |
-| `cast claude xray HEAD`                                        | Ask Claude to review `HEAD` and write findings with Quad.                 |
-| `cast codex perf .local/doc/perf.md`                           | Point Codex to updated benchmark results.                                 |
-| `cast claude plan .local/doc/plan.md`                          | Point Claude to the current implementation plan.                          |
-| `cast codex hoff`                                              | Update `.local/doc/hoff.md` with Quad first, then send a handoff pointer. |
+| Example                                                      | Effect                                                                     |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `cast ?`                                                     | List open agent panes and show examples.                                   |
+| `cast agy Why does cache invalidation race here?`            | Distill relevant session context and send the question to Antigravity CLI. |
+| `cast Review HEAD and record findings in .local/doc/xray.md` | Send the request to the sole open agent pane.                              |
+| `cast codex .local/doc/hoff.md Continue from step 3.`        | Point Codex to a file with a short instruction.                            |
+| `cast block:00000000-... Short question.`                    | Target a specific pane by full Rex block ID when several panes match.      |
 
 The [Lua helper](skills/cast/scripts/cast.lua) runs with `rex do`. Run `rex do tests/cast.lua` from the repository root
 to test it. The other skills do not require Rex.

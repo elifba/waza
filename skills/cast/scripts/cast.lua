@@ -8,19 +8,9 @@ local clients = {
     gemini = "gemini",
     opencode = "opencode",
 }
-local kinds = {
-    note = true,
-    xray = true,
-    perf = true,
-    plan = true,
-    hoff = true,
-    spec = true,
-    todo = true,
-    memo = true,
-}
 local fields = {
     list = "agent block",
-    send = "agent block kind path text",
+    send = "agent block path text",
 }
 
 local a = rex.args or {}
@@ -139,6 +129,17 @@ local function validate_line(value, label, limit)
     return value
 end
 
+local function validate_text(value, limit)
+    assert(type(value) == "string", "text must be a string")
+    assert(value:match("%S"), "text must not be empty")
+    assert(#value <= limit, "text exceeds " .. limit .. " bytes")
+    assert(
+        not value:find("[%z\1-\8\11-\31\127]"),
+        "text must not contain control characters other than newline or tab"
+    )
+    return value
+end
+
 local function discover(me)
     local requested = a.agent
     if requested ~= nil then
@@ -172,20 +173,17 @@ local function discover(me)
     return list
 end
 
-local function format_line(kind, path, text)
-    if kind == "note" then
-        return path and ("[cast " .. path .. "] " .. text) or ("[cast] " .. text)
-    end
-    return path and ("[cast:" .. kind .. " " .. path .. "] " .. text) or ("[cast:" .. kind .. "] " .. text)
+local function format_message(path, text)
+    local header = path and ("[cast " .. path .. "]") or "[cast]"
+    if text:find("\n", 1, true) then return header .. "\n" .. text end
+    return header .. " " .. text
 end
 
 local me = self_block()
 local candidates = discover(me)
 if op == "list" then return { sender = me, candidates = candidates } end
 
-local kind = a.kind or "note"
-assert(type(kind) == "string" and kinds[kind], "Unknown message kind")
-local text = validate_line(a.text, "text", 1000)
+local text = validate_text(a.text, 32768)
 local path = nil
 if a.path ~= nil then path = validate_line(a.path, "path", 512) end
 
@@ -214,8 +212,13 @@ if final ~= "idle" and final ~= "done" then
     return { status = "not_ready", state = final, reason = "target_changed", target = live }
 end
 
-local line = format_line(kind, path, text)
-local data = "\27[200~" .. line .. "\27[201~\r"
-local result = tmethod(live, "write", { data = data })
-local status = result.bytes_written == #data and "sent" or "uncertain"
-return { status = status, target = live, kind = kind, path = path, line = line }
+local message = format_message(path, text)
+local paste = "\27[200~" .. message .. "\27[201~"
+local pasted = tmethod(live, "write", { data = paste })
+if pasted.bytes_written ~= #paste then
+    return { status = "uncertain", target = live, path = path, message = message }
+end
+rex.sleep(0.2)
+local submitted = tmethod(live, "write", { data = "\r" })
+local status = submitted.bytes_written == 1 and "sent" or "uncertain"
+return { status = status, target = live, path = path, message = message }

@@ -18,7 +18,7 @@ local function pane(n, name, window)
     }
 end
 
-local me, blocks, writes, on_describe_count
+local me, blocks, writes, sleeps, on_describe_count
 
 os.getenv = function(key)
     if key == "REX_BLOCK" then return rex.block_id end
@@ -28,8 +28,13 @@ end
 local function reset(list)
     blocks = list
     writes = {}
+    sleeps = {}
     on_describe_count = 0
-    rex = { session_id = "session:local", block_id = me.block_id }
+    rex = {
+        session_id = "session:local",
+        block_id = me.block_id,
+        sleep = function(seconds) sleeps[#sleeps + 1] = seconds end,
+    }
     function rex.call(method, args)
         if method == "session.list_blocks" then return { blocks = blocks } end
         for _, b in ipairs(blocks) do
@@ -46,7 +51,9 @@ local function reset(list)
                 if method == "com.superlogical.terminal.write" then
                     local data = args.args.data
                     writes[#writes + 1] = { block_id = b.block_id, data = data }
-                    return { bytes_written = b.partial_write and (#data - 1) or #data }
+                    if b.partial_paste and data ~= "\r" then return { bytes_written = #data - 1 } end
+                    if b.partial_submit and data == "\r" then return { bytes_written = 0 } end
+                    return { bytes_written = #data }
                 end
             end
         end
@@ -105,25 +112,50 @@ local function suite()
     -- Default op is list.
     assert(#run({}).candidates == 5)
 
-    -- 2. Send formatting and targeting.
+    -- 2. Send formatting, two-stage write, and targeting.
     local note = run({ op = "send", agent = "claude", text = "Check lock file." })
-    assert(note.status == "sent" and note.kind == "note" and note.path == nil)
-    assert(note.line == "[cast] Check lock file.")
-    assert(writes[#writes].block_id == near.block_id)
-    assert(writes[#writes].data == "\27[200~[cast] Check lock file.\27[201~\r")
+    assert(note.status == "sent" and note.path == nil)
+    assert(note.message == "[cast] Check lock file.")
+    assert(#writes == 2 and #sleeps == 1 and sleeps[1] == 0.2)
+    assert(writes[1].block_id == near.block_id)
+    assert(writes[1].data == "\27[200~[cast] Check lock file.\27[201~")
+    assert(writes[2].block_id == near.block_id and writes[2].data == "\r")
 
+    local before_path = #writes
+    local before_sleeps = #sleeps
     local note_path = run({ op = "send", agent = "claude", path = ".local/doc/memo.md", text = "Updated." })
-    assert(note_path.status == "sent" and note_path.line == "[cast .local/doc/memo.md] Updated.")
-    assert(writes[#writes].data == "\27[200~[cast .local/doc/memo.md] Updated.\27[201~\r")
+    assert(note_path.status == "sent" and note_path.message == "[cast .local/doc/memo.md] Updated.")
+    assert(#writes == before_path + 2 and #sleeps == before_sleeps + 1 and sleeps[#sleeps] == 0.2)
+    assert(writes[#writes - 1].data == "\27[200~[cast .local/doc/memo.md] Updated.\27[201~")
+    assert(writes[#writes].data == "\r")
 
-    for _, kind in ipairs({ "xray", "perf", "plan", "hoff", "spec", "todo", "memo" }) do
-        local res_no_path = run({ op = "send", agent = "codex", kind = kind, text = "Ready." })
-        assert(res_no_path.status == "sent" and res_no_path.line == "[cast:" .. kind .. "] Ready.")
-        local p = ".local/doc/" .. kind .. ".md"
-        local res_path = run({ op = "send", agent = "codex", kind = kind, path = p, text = "Ready." })
-        assert(res_path.status == "sent" and res_path.line == "[cast:" .. kind .. " " .. p .. "] Ready.")
-        assert(writes[#writes].data == "\27[200~[cast:" .. kind .. " " .. p .. "] Ready.\27[201~\r")
-    end
+    local before_ml = #writes
+    before_sleeps = #sleeps
+    local ml_text = "Context:\n\t- a\n\nQuestion:\nWhy?"
+    local ml = run({ op = "send", agent = "codex", text = ml_text })
+    assert(ml.status == "sent" and ml.path == nil)
+    assert(ml.message == "[cast]\nContext:\n\t- a\n\nQuestion:\nWhy?")
+    assert(#writes == before_ml + 2 and #sleeps == before_sleeps + 1 and sleeps[#sleeps] == 0.2)
+    assert(writes[#writes - 1].data == "\27[200~" .. ml.message .. "\27[201~")
+    assert(writes[#writes].data == "\r")
+
+    local before_mlp = #writes
+    before_sleeps = #sleeps
+    local mlp = run({ op = "send", agent = "codex", path = ".local/doc/hoff.md", text = "Line 1\nLine 2" })
+    assert(mlp.status == "sent" and mlp.path == ".local/doc/hoff.md")
+    assert(mlp.message == "[cast .local/doc/hoff.md]\nLine 1\nLine 2")
+    assert(#writes == before_mlp + 2 and #sleeps == before_sleeps + 1 and sleeps[#sleeps] == 0.2)
+    assert(writes[#writes - 1].data == "\27[200~[cast .local/doc/hoff.md]\nLine 1\nLine 2\27[201~")
+    assert(writes[#writes].data == "\r")
+
+    -- Boundary sizes: exact limits succeed.
+    local max_text = ("x"):rep(32768)
+    local max_res = run({ op = "send", agent = "codex", text = max_text })
+    assert(max_res.status == "sent" and #max_res.message == #"[cast] " + 32768)
+
+    local max_path = ("p"):rep(512)
+    local max_path_res = run({ op = "send", agent = "codex", path = max_path, text = "Ok." })
+    assert(max_path_res.status == "sent" and max_path_res.path == max_path)
 
     -- gemini matches gemini and antigravity; agy matches only antigravity.
     local before = #writes
@@ -131,6 +163,7 @@ local function suite()
     assert(gem_choose.status == "choose" and #gem_choose.candidates == 2 and #writes == before)
     local agy_sent = run({ op = "send", agent = "agy", text = "Hi agy." })
     assert(agy_sent.status == "sent" and agy_sent.target.block_id == agy.block_id)
+    assert(#writes == before + 2)
 
     -- Explicit block disambiguates multiple candidates.
     local picked = run({ op = "send", agent = "gemini", block = node.block_id, text = "Only gemini." })
@@ -199,10 +232,20 @@ local function suite()
     assert(no_paste.status == "not_ready" and no_paste.reason == "prompt_not_ready" and #writes == 0)
 
     target.modes = { modes = { { number = 2004, set = true } } }
-    target.partial_write = true
-    local partial = run({ op = "send", agent = "claude", text = "Partial." })
-    assert(partial.status == "uncertain" and #writes == 1)
-    target.partial_write = false
+    target.partial_paste = true
+    writes, sleeps = {}, {}
+    local partial_paste = run({ op = "send", agent = "claude", text = "Partial paste." })
+    assert(partial_paste.status == "uncertain" and #writes == 1 and #sleeps == 0)
+    assert(writes[1].data == "\27[200~[cast] Partial paste.\27[201~")
+    target.partial_paste = false
+
+    target.partial_submit = true
+    writes, sleeps = {}, {}
+    local partial_submit = run({ op = "send", agent = "claude", text = "Partial submit." })
+    assert(partial_submit.status == "uncertain" and #writes == 2 and #sleeps == 1 and sleeps[1] == 0.2)
+    assert(writes[1].data == "\27[200~[cast] Partial submit.\27[201~")
+    assert(writes[2].data == "\r")
+    target.partial_submit = false
 
     -- Binding change before final write.
     reset({ me, target })
@@ -215,16 +258,19 @@ local function suite()
     fails({ op = "status" }, "Unknown operation")
     fails({ op = "list", extra = true }, "Unexpected field")
     fails({ op = "send", agent = "sh", text = "Hi." }, "Unrecognized client")
-    fails({ op = "send", kind = "bogus", text = "Hi." }, "Unknown message kind")
+    fails({ op = "send", extra = true, text = "Hi." }, "Unexpected field")
     fails({ op = "send", block = "short", text = "Hi." }, "Expected a full block ID")
     fails({ op = "send", text = "" }, "must not be empty")
-    fails({ op = "send", text = "   " }, "must not be empty")
-    fails({ op = "send", text = "line1\nline2" }, "single line")
-    fails({ op = "send", text = "line1\rline2" }, "single line")
-    fails({ op = "send", text = "bad\27seq" }, "single line")
+    fails({ op = "send", text = "   \n\t  " }, "must not be empty")
+    fails({ op = "send", text = "line1\rline2" }, "control characters")
+    fails({ op = "send", text = "bad\27seq" }, "control characters")
+    fails({ op = "send", text = "bad\0seq" }, "control characters")
     fails({ op = "send", path = "a\nb.md", text = "Hi." }, "single line")
+    fails({ op = "send", path = "a\tb.md", text = "Hi." }, "single line")
+    fails({ op = "send", path = "a\rb.md", text = "Hi." }, "single line")
     fails({ op = "send", path = "bad\27.md", text = "Hi." }, "single line")
-    fails({ op = "send", text = ("x"):rep(1001) }, "exceeds 1000 bytes")
+    fails({ op = "send", text = ("x"):rep(32769) }, "exceeds 32768 bytes")
+    fails({ op = "send", path = ("p"):rep(513), text = "Hi." }, "exceeds 512 bytes")
     assert(#writes == 0)
 end
 
