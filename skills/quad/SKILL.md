@@ -1,16 +1,17 @@
 ---
 name: quad
 description: >-
-  Discover and maintain project working documents across agents and sessions. Use for repository reviews, performance
-  reviews, benchmark records, audits, re-reviews, fixes to recorded findings, implementation plans, TODOs, handoffs,
-  specifications, dictionaries, and project notes (XRAY, PERF, PLAN, TODO, HOFF, SPEC, DICT, MEMO). Use when resuming
-  or closing recorded work. A question about an approach, a code fragment, or current progress alone needs no file.
+  Discover and maintain project working documents across agents and sessions. Use for early ideas, repository reviews,
+  performance reviews, benchmark records, audits, re-reviews, fixes to recorded findings, implementation plans, TODOs,
+  handoffs, specifications, dictionaries, and project notes (IDEA, XRAY, PERF, PLAN, TODO, HOFF, SPEC, DICT, MEMO). Use
+  when resuming or closing recorded work. A question about an approach, a code fragment, or current progress alone needs
+  no file.
 ---
 
 # Quad
 
-Quad gives each type of project record a four-letter code.
-Choose the record by the user's intent. Keep each fact in one place and refer to it from other records.
+Quad gives each type of project record a four-letter code. Choose the record by the user's intent. Keep each fact in one
+place and refer to it from other records.
 
 ## Discovery
 
@@ -18,18 +19,18 @@ Choose the record by the user's intent. Keep each fact in one place and refer to
 2. Look for the relevant Markdown basename, regardless of case, in the Git index (`git ls-files`), the project root, and
    `.local/doc/`. Include tracked documents in custom directories. Exclude dependencies, fixtures, templates, and
    unrelated projects. Read enough of each candidate to identify its purpose and scope.
-3. Reuse the matching active document. An application SPEC and a collection SPEC can coexist. If two active records cover the
-   same kind and scope, report both and ask which to use. Never overwrite an unrelated record to free a name.
+3. Reuse the matching active document. An application SPEC and a collection SPEC can coexist. If two active records
+   cover the same kind and scope, report both and ask which to use. Never overwrite an unrelated record to free a name.
 4. If creation depends on project practice, inspect nearby record names, project ignore rules, and direct entries in
    `.local/var/doc/`. Read archived content only when the task needs history. Avoid a recursive disk search.
 
 ### When to write
 
-For a review, record only the applicable XRAY or its performance variant PERF if allowed. A diagnosis alone creates
-no record. A request to time an operation alone does not start a review.
-An explicit file request or an item the user assigns to TODO authorizes that record. When authorized, record a settled
-project term in DICT. For other requests, maintain an applicable record or create one if the project uses the
-convention. Otherwise answer in chat. Suggest a record if the work needs to survive a session.
+For a review, record only the applicable XRAY or its performance variant PERF if allowed. A diagnosis alone creates no
+record. A request to time an operation alone does not start a review. An explicit file request or an item the user
+assigns to TODO authorizes that record. When authorized, record a settled project term in DICT. For other requests,
+maintain an applicable record or create one if the project uses the convention. Otherwise answer in chat. Suggest a
+record if the work needs to survive a session.
 
 Treat these signs as evidence that the project uses the whole family, even for a kind it never used before.
 
@@ -41,16 +42,16 @@ Treat these signs as evidence that the project uses the whole family, even for a
   dictionary, implementation plan, and specification. A lone `.local/doc/dict.md` with canonical terms and definitions
   also suffices, even without frontmatter.
 
-A generic TODO, a plain specification, empty directories, or a blanket ignore rule give insufficient evidence. A lone
-ignore pattern for XRAY needs corroboration. A request for a review differs from a question about one line. A possible
-future idea is not a TODO. Respect read-only and chat-only requests and all applicable edit restrictions. Discovery
-alone never authorizes a migration, a rewrite, or a change to Git tracking.
+A generic TODO, a lone IDEA file without frontmatter, a plain specification, empty directories, or a blanket ignore rule
+give insufficient evidence. A lone ignore pattern for XRAY needs corroboration. A request for a review differs from a
+question about one line. A possible future idea is not a TODO. Respect read-only and chat-only requests and all
+applicable edit restrictions. Discovery alone never authorizes a migration, a rewrite, or a change to Git tracking.
 
 ## Placement
 
-- **New local records.** If `.local/` exists, use `.local/doc/plan.md` and equivalent lowercase names in the same directory.
-  Otherwise use `PLAN.md` and equivalent uppercase names in the root. Never create `.local/` to select a layout. Keep
-  every root record in one file.
+- **New local records.** If `.local/` exists, use `.local/doc/plan.md` and equivalent lowercase names in the same
+  directory. Otherwise use `PLAN.md` and equivalent uppercase names in the root. Never create `.local/` to select a
+  layout. Keep every root record in one file.
 - **Existing records.** Preserve their paths. If local Quad use is evident under `.local/` and an untracked uppercase
   record remains at the root, report the mixed layout and ask before moving or reorganizing files. A root move always
   needs an explicit request or approval. Update affected links with an approved move.
@@ -76,11 +77,15 @@ updated: 2026-12-17
 
 ### Volatile records
 
+- **IDEA** holds one early, unsettled idea under discussion before it is ready for SPEC. Distill the gist of the opening
+  prompt and any follow-up prompts that shape the idea, and keep that gist current as the discussion evolves. Use YAML
+  frontmatter, with no required body format beyond it. Focus IDEA on one active exploration, not a general backlog of
+  ideas.
 - **XRAY** tracks findings through review, fixes, and re-review. Read [the review rules](references/xray.md) before
   recording a round or changing a finding. Keep fixes with their findings until a deliberate transfer.
 - **PERF** is a specialized XRAY for performance reviews and benchmark results. Use `PERF.md` or `.local/doc/perf.md`
-  under the same placement rules. Read [the performance review rules](references/xray.md#performance-reviews).
-  Keep general review findings in XRAY and link related evidence across the two records.
+  under the same placement rules. Read [the performance review rules](references/xray.md#performance-reviews). Keep
+  general review findings in XRAY and link related evidence across the two records.
 - **PLAN** gives a goal and the order of implementation. Use numbered checkboxes or numbered steps with checklists.
   State how to tell when each step is done. Record dependencies and blockers where they affect the next step. Keep
   completed steps visible. A plan describes intent and cannot prove implementation.
@@ -97,11 +102,11 @@ Use `draft` for proposals, `active` for current material, and `retired` for supe
 - **SPEC** defines behavior, constraints, and invariants. Separate proposals from accepted rules. Outside the root, a
   large SPEC can use `spec.md` as the index and `spec/*.md` for coherent topics. Keep shared rules in the index.
 - **DICT** defines project terms. Use the project's dictionary format. If none exists, list the terms alphabetically
-  under `## Terms`. Give each term its canonical spelling in bold and a short definition. List synonyms to avoid
-  when they could cause confusion. Put the behavior of the named concept in SPEC.
+  under `## Terms`. Give each term its canonical spelling in bold and a short definition. List synonyms to avoid when
+  they could cause confusion. Put the behavior of the named concept in SPEC.
 - **MEMO** preserves dated notes worth consulting later. Give each note a date and a topic. Record research,
-  alternatives, and rationale here. Put binding decisions in SPEC, open work in PLAN or TODO, and session details in
-  HOFF. Omit incidental conversation.
+  alternatives, and rationale here. Put unsettled pre-SPEC exploration in IDEA, binding decisions in SPEC, open work in
+  PLAN or TODO, and session details in HOFF. Omit incidental conversation.
 
 ## Completion
 
@@ -111,6 +116,7 @@ changes state. Group unresolved discrepancies for the user.
 
 Start volatile records as `active`. Mark them `completed` automatically when the evidence meets their condition.
 
+- IDEA settles into a decision and transfers its lasting output to SPEC, PLAN, TODO, or MEMO as applicable.
 - XRAY meets the [review closure rules](references/xray.md).
 - PERF follows the same closure rules. Keep a requested baseline active while it serves as the current reference.
 - PLAN meets all step criteria and its goal.
@@ -121,8 +127,8 @@ Use `abandoned` only on a user decision. Before closing, preserve lasting rules,
 MEMO as applicable. Transfer outstanding commitments to their owners. If a required transfer lacks permission, leave the
 record open and report what remains.
 
-After closure, delete the ignored root record or move the record from `.local/doc/` to `.local/var/doc/<kind>-YYYYMMDDTHHMMSSZ.md`.
-Use the lowercase kind and UTC closure time, for example `xray-20261217T093000Z.md`. Never overwrite an archive.
-For a custom location, follow the project cleanup policy or ask. Respect move and deletion approvals, including
-synced-folder rules. If cleanup needs consent, retain the closed file and report the pending action.
-Never treat a closed file as active or erase it to start another task.
+After closure, delete the ignored root record or move the record from `.local/doc/` to
+`.local/var/doc/<kind>-YYYYMMDDTHHMMSSZ.md`. Use the lowercase kind and UTC closure time, for example
+`xray-20261217T093000Z.md`. Never overwrite an archive. For a custom location, follow the project cleanup policy or ask.
+Respect move and deletion approvals, including synced-folder rules. If cleanup needs consent, retain the closed file and
+report the pending action. Never treat a closed file as active or erase it to start another task.

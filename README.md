@@ -3,19 +3,19 @@
 Waza is a collection of [Agent Skills](https://agentskills.io/) for working in software repositories. Each skill works
 on its own.
 
-| Skill                        | When to use it                                                                                                 | Example request                                                           |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [Cast](skills/cast/SKILL.md) | Send a one-way, context-backed message or file pointer to another open agent in the same Rex session.          | Ask Antigravity why this test fails.                                      |
-| [LFHS](skills/lfhs/SKILL.md) | Choose where to put local tools, build output, caches, and working files under `.local/`.                      | Use LFHS to separate disposable test output from the logs I want to keep. |
-| [Mint](skills/mint/SKILL.md) | Replace Git history with one commit or squash the commits after a release tag.                                 | Use Mint to plan a release that keeps the history through `v0.42.0`.      |
-| [Quad](skills/quad/SKILL.md) | Find and maintain review findings, plans, handoffs, specifications, and other project records across sessions. | Use Quad to check the open review findings against the current revision.  |
+| Skill                        | When to use it                                                                                                              | Example request                                                           |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [Cast](skills/cast/SKILL.md) | Send a one-way, context-backed message or file pointer to another open agent in the same Rex session.                       | Ask Antigravity why this test fails.                                      |
+| [LFHS](skills/lfhs/SKILL.md) | Choose where to put local tools, build output, caches, and working files under `.local/`.                                   | Use LFHS to separate disposable test output from the logs I want to keep. |
+| [Mint](skills/mint/SKILL.md) | Replace Git history with one commit or squash the commits after a release tag.                                              | Use Mint to plan a release that keeps the history through `v0.42.0`.      |
+| [Quad](skills/quad/SKILL.md) | Find and maintain early ideas, review findings, plans, handoffs, specifications, and other project records across sessions. | Use Quad to check the open review findings against the current revision.  |
 
 Mint requires an explicit request and your approval of the plan before it rewrites history or deletes releases. The
 [git-mint](skills/mint/scripts/git-mint) script uses Git and Bash. A full reset requires Bash with `mapfile`.
 
-Quad uses four-letter codes for project records. For example, `XRAY` tracks review findings. Its performance variant
-`PERF` records benchmark results and performance findings. `PLAN` orders implementation steps, and `HOFF` helps another
-agent resume work.
+Quad uses four-letter codes for project records. For example, `IDEA` captures an unsettled concept before it is ready
+for `SPEC`. `XRAY` tracks review findings, and its performance variant `PERF` records benchmark results and performance
+findings. `PLAN` orders implementation steps, and `HOFF` helps another agent resume work.
 
 ## Send a one-way message with Cast
 
