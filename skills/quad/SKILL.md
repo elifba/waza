@@ -3,9 +3,9 @@ name: quad
 description: >-
   Discover and maintain project working documents across agents and sessions. Use for early ideas, repository reviews,
   performance reviews, benchmark records, audits, re-reviews, fixes to recorded findings, implementation plans, TODOs,
-  handoffs, specifications, dictionaries, and project notes (IDEA, XRAY, PERF, PLAN, TODO, HOFF, SPEC, DICT, MEMO). Use
-  when resuming or closing recorded work. A question about an approach, a code fragment, or current progress alone needs
-  no file.
+  handoffs, specifications, UI design decisions, dictionaries, and project notes (IDEA, XRAY, PERF, PLAN, TODO, HOFF,
+  SPEC, VIEW, DICT, MEMO). Use when resuming or closing recorded work. A question about an approach, a code fragment, or
+  current progress alone needs no file.
 ---
 
 # Quad
@@ -21,7 +21,10 @@ place and refer to it from other records.
    unrelated projects. Read enough of each candidate to identify its purpose and scope.
 3. Reuse the matching active document. An application SPEC and a collection SPEC can coexist. If two active records
    cover the same kind and scope, report both and ask which to use. Never overwrite an unrelated record to free a name.
-4. If creation depends on project practice, inspect nearby record names, project ignore rules, and direct entries in
+4. VIEW, DICT, and MEMO each use a separate file by default. Only if the file is missing, look for the exact code as a
+   section heading in the SPEC for that scope, including its parts. If the heading exists, use that section and the
+   containing file's frontmatter. Otherwise, follow the usual rules for creating a separate file.
+5. If creation depends on project practice, inspect nearby record names, project ignore rules, and direct entries in
    `.local/var/doc/`. Read archived content only when the task needs history. Avoid a recursive disk search.
 
 ### When to write
@@ -101,12 +104,15 @@ Use `draft` for proposals, `active` for current material, and `retired` for supe
 
 - **SPEC** defines behavior, constraints, and invariants. Separate proposals from accepted rules. Outside the root, a
   large SPEC can use `spec.md` as the index and `spec/*.md` for coherent topics. Keep shared rules in the index.
+- **VIEW** records visual decisions for the frontend, such as layout, spacing, typography, and color. For example,
+  describe the appearance of the focus indicator in VIEW and the keyboard focus order in SPEC.
 - **DICT** defines project terms. Use the project's dictionary format. If none exists, list the terms alphabetically
-  under `## Terms`. Give each term its canonical spelling in bold and a short definition. List synonyms to avoid when
-  they could cause confusion. Put the behavior of the named concept in SPEC.
+  under `## Terms` in a separate file or directly under the `DICT` heading in SPEC. Give each term its canonical
+  spelling in bold and a short definition. List synonyms to avoid when they could cause confusion. Put the behavior of
+  the named concept in SPEC.
 - **MEMO** preserves dated notes worth consulting later. Give each note a date and a topic. Record research,
-  alternatives, and rationale here. Put unsettled pre-SPEC exploration in IDEA, binding decisions in SPEC, open work in
-  PLAN or TODO, and session details in HOFF. Omit incidental conversation.
+  alternatives, and rationale here. Put unsettled pre-SPEC exploration in IDEA, visual decisions in VIEW, other binding
+  decisions in SPEC, open work in PLAN or TODO, and session details in HOFF. Omit incidental conversation.
 
 ## Completion
 
@@ -116,16 +122,16 @@ changes state. Group unresolved discrepancies for the user.
 
 Start volatile records as `active`. Mark them `completed` automatically when the evidence meets their condition.
 
-- IDEA settles into a decision and transfers its lasting output to SPEC, PLAN, TODO, or MEMO as applicable.
+- IDEA settles into a decision and transfers its lasting output to the applicable permanent records, PLAN, or TODO.
 - XRAY meets the [review closure rules](references/xray.md).
 - PERF follows the same closure rules. Keep a requested baseline active while it serves as the current reference.
 - PLAN meets all step criteria and its goal.
 - TODO has no open items.
 - HOFF has a successor who took over the work and retained all necessary context. Reading it alone is insufficient.
 
-Use `abandoned` only on a user decision. Before closing, preserve lasting rules, terms, and rationale in SPEC, DICT, and
-MEMO as applicable. Transfer outstanding commitments to their owners. If a required transfer lacks permission, leave the
-record open and report what remains.
+Use `abandoned` only on a user decision. Before closing, preserve lasting rules, visual decisions, terms, and rationale
+in SPEC, VIEW, DICT, and MEMO as applicable. Transfer outstanding commitments to their owners. If a required transfer
+lacks permission, leave the record open and report what remains.
 
 After closure, delete the ignored root record or move the record from `.local/doc/` to
 `.local/var/doc/<kind>-YYYYMMDDTHHMMSSZ.md`. Use the lowercase kind and UTC closure time, for example

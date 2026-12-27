@@ -17,6 +17,10 @@ Quad uses four-letter codes for project records. For example, `IDEA` captures an
 for `SPEC`. `XRAY` tracks review findings, and its performance variant `PERF` records benchmark results and performance
 findings. `PLAN` orders implementation steps, and `HOFF` helps another agent resume work.
 
+`VIEW` records visual decisions for the user interface. Like `DICT` (project terms) and `MEMO` (dated notes), it is a
+permanent record with its own file by default. For a compact layout, use headings such as `## VIEW`, `## DICT`, or
+`## MEMO` in `SPEC`. Quad uses a matching section only if the corresponding file does not exist.
+
 ## Send a one-way message with Cast
 
 Cast sends a one-way message to another coding agent that is already open in your
