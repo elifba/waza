@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ishu"
+  short_description: "Draft GitHub issues and file them after approval"
+  default_prompt: "Use $ishu to check the project's rules and draft a GitHub issue for my approval."

@@ -6,9 +6,15 @@ on its own.
 | Skill                        | When to use it                                                                                                              | Example request                                                           |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | [Cast](skills/cast/SKILL.md) | Send a one-way, context-backed message or file pointer to another open agent in the same Rex session.                       | Ask Antigravity why this test fails.                                      |
+| [Ishu](skills/ishu/SKILL.md) | Check a project's reporting rules and prepare a GitHub issue for your approval.                                             | Use Ishu to report this crash to the upstream repository.                 |
 | [LFHS](skills/lfhs/SKILL.md) | Choose where to put local tools, build output, caches, and working files under `.local/`.                                   | Use LFHS to separate disposable test output from the logs I want to keep. |
 | [Mint](skills/mint/SKILL.md) | Replace Git history with one commit or squash the commits after a release tag.                                              | Use Mint to plan a release that keeps the history through `v0.42.0`.      |
 | [Quad](skills/quad/SKILL.md) | Find and maintain early ideas, review findings, plans, handoffs, specifications, and other project records across sessions. | Use Quad to check the open review findings against the current revision.  |
+
+Ishu checks for duplicates and reads how maintainers handled similar reports. It uses the project's template when
+available and shows you the draft in chat. It submits the issue with the [GitHub CLI](https://cli.github.com/) only
+after you approve it. If you request a file or want to edit the draft by hand, Ishu creates `ISHU.md` and deletes it
+when the task ends.
 
 Mint requires an explicit request and your approval of the plan before it rewrites history or deletes releases. The
 [git-mint](skills/mint/scripts/git-mint) script uses Git and Bash. A full reset requires Bash with `mapfile`.
@@ -73,6 +79,7 @@ To install one skill, run the command for that skill.
 
 ```sh
 npx skills add elifba/waza --agent codex --project --skill cast --yes
+npx skills add elifba/waza --agent codex --project --skill ishu --yes
 npx skills add elifba/waza --agent codex --project --skill lfhs --yes
 npx skills add elifba/waza --agent codex --project --skill mint --yes
 npx skills add elifba/waza --agent codex --project --skill quad --yes
